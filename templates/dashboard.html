@@ -1,0 +1,626 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard Principal - EESS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2"><i class="fas fa-gas-pump me-2"></i>Estación de Servicio - Dashboard</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="refreshData()">
+                <i class="fas fa-sync-alt"></i> Actualizar
+            </button>
+            <button type="button" class="btn btn-sm btn-success" onclick="openNewSaleModal()">
+                <i class="fas fa-plus"></i> Nueva Venta
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="exportData()">
+                <i class="fas fa-download"></i> Exportar
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Métricas principales -->
+<div class="row">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card metric-card">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col">
+                        <h5 class="card-title text-uppercase text-muted mb-0">Ventas del Día</h5>
+                        <span class="h2 font-weight-bold mb-0" id="daily-sales">$0.00</span>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-dollar-sign fa-2x text-success"></i>
+                    </div>
+                </div>
+                <p class="mt-2 mb-0">
+                    <span class="badge bg-success me-1">
+                        <i class="fas fa-arrow-up"></i>
+                    </span>
+                    <span class="text-success mr-2" id="sales-change">+12.5%</span>
+                    <span class="text-muted">vs ayer</span>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card metric-card">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col">
+                        <h5 class="card-title text-uppercase text-muted mb-0">Litros Vendidos</h5>
+                        <span class="h2 font-weight-bold mb-0" id="daily-liters">0 L</span>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-tint fa-2x text-primary"></i>
+                    </div>
+                </div>
+                <p class="mt-2 mb-0">
+                    <span class="badge bg-primary me-1">
+                        <i class="fas fa-chart-line"></i>
+                    </span>
+                    <span class="text-primary mr-2" id="liters-change">+8.3%</span>
+                    <span class="text-muted">vs ayer</span>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card metric-card">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col">
+                        <h5 class="card-title text-uppercase text-muted mb-0">Transacciones</h5>
+                        <span class="h2 font-weight-bold mb-0" id="daily-transactions">0</span>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-receipt fa-2x text-info"></i>
+                    </div>
+                </div>
+                <p class="mt-2 mb-0">
+                    <span class="badge bg-info me-1">
+                        <i class="fas fa-chart-bar"></i>
+                    </span>
+                    <span class="text-info mr-2" id="transactions-avg">Promedio: $0</span>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card metric-card">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col">
+                        <h5 class="card-title text-uppercase text-muted mb-0">Bombas Activas</h5>
+                        <span class="h2 font-weight-bold mb-0" id="active-pumps">0/4</span>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-gas-pump fa-2x text-warning"></i>
+                    </div>
+                </div>
+                <p class="mt-2 mb-0">
+                    <span class="badge bg-success me-1">
+                        <i class="fas fa-check-circle"></i>
+                    </span>
+                    <span class="text-success mr-2">Operando</span>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Gráficos principales -->
+<div class="row">
+    <div class="col-xl-8 col-lg-7">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="m-0">Ventas por Hora del Día</h6>
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-light dropdown-toggle" type="button" id="timeRangeDropdown" data-bs-toggle="dropdown">
+                        Hoy
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="#" onclick="changeTimeRange('today')">Hoy</a></li>
+                        <li><a class="dropdown-item" href="#" onclick="changeTimeRange('yesterday')">Ayer</a></li>
+                        <li><a class="dropdown-item" href="#" onclick="changeTimeRange('week')">Esta semana</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="salesChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4 col-lg-5">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="m-0">Precios de Combustibles</h6>
+            </div>
+            <div class="card-body">
+                <div id="fuel-prices">
+                    <!-- El contenido se cargará dinámicamente -->
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6 class="m-0">Transacciones Recientes</h6>
+            </div>
+            <div class="card-body p-2">
+                <div id="recent-transactions" class="transaction-list">
+                    <!-- El contenido se cargará dinámicamente -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Estado de tanques y bombas -->
+<div class="row">
+    <div class="col-xl-8 col-lg-7">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="m-0">Estado de Tanques de Combustible</h6>
+            </div>
+            <div class="card-body">
+                <div class="row" id="tank-status">
+                    <!-- El contenido se cargará dinámicamente -->
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-4 col-lg-5">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="m-0">Estado de Bombas</h6>
+            </div>
+            <div class="card-body">
+                <div id="pump-status">
+                    <!-- El contenido se cargará dinámicamente -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Alertas y notificaciones -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="m-0">Alertas del Sistema</h6>
+            </div>
+            <div class="card-body" id="system-alerts">
+                <!-- Las alertas se cargarán dinámicamente -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para Nueva Venta -->
+<div class="modal fade" id="newSaleModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-gas-pump me-2"></i>Nueva Venta</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="newSaleForm">
+                    <div class="mb-3">
+                        <label for="salepump" class="form-label">Bomba</label>
+                        <select class="form-select" id="salepump" required>
+                            <option value="">Seleccionar bomba...</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="saleFuelType" class="form-label">Tipo de Combustible</label>
+                        <select class="form-select" id="saleFuelType" required>
+                            <option value="">Seleccionar combustible...</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="saleLiters" class="form-label">Litros</label>
+                        <input type="number" class="form-control" id="saleLiters" step="0.01" min="0.01" placeholder="0.00" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Precio por Litro</label>
+                        <div class="form-control-plaintext" id="pricePerLiter">$0.00</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Total</label>
+                        <div class="form-control-plaintext fw-bold text-success" id="saleTotal">$0.00</div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-success" onclick="processSale()">Procesar Venta</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let salesChart;
+let socket = io();
+let currentFuelPrices = {};
+let availablePumps = {};
+
+// Inicializar gráfico de ventas
+function initSalesChart() {
+    const ctx = document.getElementById('salesChart').getContext('2d');
+    salesChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Ventas ($)',
+                data: [],
+                backgroundColor: 'rgba(40, 167, 69, 0.8)',
+                borderColor: 'rgba(40, 167, 69, 1)',
+                borderWidth: 1
+            }, {
+                label: 'Litros',
+                data: [],
+                backgroundColor: 'rgba(0, 123, 255, 0.8)',
+                borderColor: 'rgba(0, 123, 255, 1)',
+                borderWidth: 1,
+                yAxisID: 'y1'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Ventas ($)'
+                    },
+                    position: 'left'
+                },
+                y1: {
+                    type: 'linear',
+                    display: true,
+                    position: 'right',
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Litros'
+                    },
+                    grid: {
+                        drawOnChartArea: false,
+                    },
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Hora del día'
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    position: 'top',
+                }
+            }
+        }
+    });
+}
+
+// Actualizar datos del dashboard
+function updateDashboardData(data) {
+    // Actualizar métricas principales
+    document.getElementById('daily-sales').textContent = '$' + data.status.daily_stats.total_sales.toFixed(2);
+    document.getElementById('daily-liters').textContent = data.status.daily_stats.total_liters.toFixed(1) + ' L';
+    document.getElementById('daily-transactions').textContent = data.status.daily_stats.transactions_count;
+    document.getElementById('transactions-avg').textContent = 'Promedio: $' + data.status.daily_stats.average_sale.toFixed(2);
+    document.getElementById('active-pumps').textContent = data.status.active_pumps + '/' + data.status.total_pumps;
+    
+    // Actualizar precios de combustibles
+    updateFuelPrices(data.fuel_prices);
+    
+    // Actualizar estado de tanques
+    updateTankStatus(data.tanks);
+    
+    // Actualizar estado de bombas
+    updatePumpStatus(data.pumps);
+    
+    // Actualizar alertas
+    updateSystemAlerts(data.status.alerts);
+}
+
+// Actualizar precios de combustibles
+function updateFuelPrices(prices) {
+    currentFuelPrices = prices;
+    const container = document.getElementById('fuel-prices');
+    
+    const fuelInfo = {
+        premium: { name: 'Premium', color: '#FFD700', icon: 'fas fa-star' },
+        regular: { name: 'Regular', color: '#32CD32', icon: 'fas fa-gas-pump' },
+        diesel: { name: 'Diesel', color: '#FF6347', icon: 'fas fa-truck' },
+        glp: { name: 'GLP', color: '#4169E1', icon: 'fas fa-fire' }
+    };
+    
+    let html = '';
+    for (const [fuelType, price] of Object.entries(prices)) {
+        const info = fuelInfo[fuelType];
+        html += `
+            <div class="d-flex justify-content-between align-items-center mb-2 p-2 rounded" style="background-color: ${info.color}15; border-left: 4px solid ${info.color}">
+                <div>
+                    <i class="${info.icon} me-2" style="color: ${info.color}"></i>
+                    <strong>${info.name}</strong>
+                </div>
+                <span class="badge" style="background-color: ${info.color}; color: white;">$${price.toFixed(2)}/L</span>
+            </div>
+        `;
+    }
+    
+    container.innerHTML = html;
+}
+
+// Actualizar estado de tanques
+function updateTankStatus(tanks) {
+    const container = document.getElementById('tank-status');
+    let html = '';
+    
+    for (const [tankId, tank] of Object.entries(tanks)) {
+        let statusClass = 'success';
+        let statusIcon = 'fas fa-check-circle';
+        
+        if (tank.status === 'critical') {
+            statusClass = 'danger';
+            statusIcon = 'fas fa-exclamation-triangle';
+        } else if (tank.status === 'low') {
+            statusClass = 'warning';
+            statusIcon = 'fas fa-exclamation-circle';
+        }
+        
+        html += `
+            <div class="col-md-6 col-lg-3 mb-3">
+                <div class="card border-${statusClass}">
+                    <div class="card-body text-center">
+                        <i class="${statusIcon} fa-2x text-${statusClass} mb-2"></i>
+                        <h6 class="card-title">${tank.fuel_name}</h6>
+                        <div class="progress mb-2" style="height: 20px;">
+                            <div class="progress-bar bg-${statusClass}" style="width: ${tank.percentage}%">
+                                ${tank.percentage}%
+                            </div>
+                        </div>
+                        <small class="text-muted">${tank.current_level.toFixed(0)}L / ${tank.capacity}L</small>
+                        <br>
+                        <small class="text-muted">Último llenado: ${tank.last_refill}</small>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
+    container.innerHTML = html;
+}
+
+// Actualizar estado de bombas
+function updatePumpStatus(pumps) {
+    availablePumps = pumps;
+    const container = document.getElementById('pump-status');
+    let html = '';
+    
+    for (const [pumpId, pump] of Object.entries(pumps)) {
+        const statusClass = pump.status === 'active' ? 'success' : 'secondary';
+        const statusIcon = pump.status === 'active' ? 'fas fa-check-circle' : 'fas fa-times-circle';
+        
+        html += `
+            <div class="card mb-2 border-${statusClass}">
+                <div class="card-body p-2">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="${statusIcon} text-${statusClass} me-2"></i>
+                            <strong>${pump.name}</strong>
+                            <br>
+                            <small class="text-muted">${pump.fuel_types.join(', ')}</small>
+                        </div>
+                        <div class="text-end">
+                            <div class="badge bg-${statusClass}">${pump.status.toUpperCase()}</div>
+                            ${pump.current_transaction ? '<br><small class="text-warning">En uso</small>' : ''}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
+    container.innerHTML = html;
+}
+
+// Actualizar alertas del sistema
+function updateSystemAlerts(alerts) {
+    const container = document.getElementById('system-alerts');
+    
+    if (!alerts || alerts.length === 0) {
+        container.innerHTML = `
+            <div class="alert alert-success" role="alert">
+                <i class="fas fa-check-circle me-2"></i>
+                <strong>Sistema operando normalmente</strong> - Todos los componentes funcionan correctamente.
+            </div>
+        `;
+        return;
+    }
+    
+    let html = '';
+    alerts.forEach(alert => {
+        const alertClass = alert.type === 'critical' ? 'danger' : (alert.type === 'warning' ? 'warning' : 'info');
+        const alertIcon = alert.type === 'critical' ? 'fas fa-exclamation-triangle' : (alert.type === 'warning' ? 'fas fa-exclamation-circle' : 'fas fa-info-circle');
+        
+        html += `
+            <div class="alert alert-${alertClass}" role="alert">
+                <i class="${alertIcon} me-2"></i>
+                <strong>${alert.message}</strong>
+            </div>
+        `;
+    });
+    
+    container.innerHTML = html;
+}
+
+// Actualizar transacciones recientes
+function updateRecentTransactions() {
+    fetch('/api/transactions')
+        .then(response => response.json())
+        .then(transactions => {
+            const container = document.getElementById('recent-transactions');
+            let html = '';
+            
+            if (transactions.length === 0) {
+                html = '<p class="text-muted text-center">No hay transacciones recientes</p>';
+            } else {
+                transactions.slice(0, 5).forEach(transaction => {
+                    const time = new Date(transaction.timestamp).toLocaleTimeString('es-ES', {
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                    
+                    html += `
+                        <div class="d-flex justify-content-between align-items-center mb-2 p-2 bg-light rounded">
+                            <div>
+                                <strong>${transaction.fuel_name}</strong>
+                                <br>
+                                <small class="text-muted">${transaction.liters}L - ${time}</small>
+                            </div>
+                            <div class="text-end">
+                                <strong class="text-success">$${transaction.total_amount.toFixed(2)}</strong>
+                                <br>
+                                <small class="text-muted">${transaction.pump_id}</small>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            
+            container.innerHTML = html;
+        })
+        .catch(error => console.error('Error cargando transacciones:', error));
+}
+    
+    // Actualizar estado de baterías
+    updateBatteryStatus(data.batteries);
+}
+
+// Actualizar estado de baterías
+function updateBatteryStatus(batteries) {
+    const batteryContainer = document.getElementById('battery-status');
+    batteryContainer.innerHTML = '';
+    
+    Object.keys(batteries).forEach(batteryId => {
+        const battery = batteries[batteryId];
+        const batteryHtml = `
+            <div class="mb-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="text-muted">${batteryId.replace('_', ' ').toUpperCase()}</span>
+                    <span class="badge ${battery.percentage > 80 ? 'bg-success' : battery.percentage > 40 ? 'bg-warning' : 'bg-danger'}">
+                        ${battery.percentage}%
+                    </span>
+                </div>
+                <div class="progress mt-2" style="height: 10px;">
+                    <div class="progress-bar ${battery.percentage > 80 ? 'bg-success' : battery.percentage > 40 ? 'bg-warning' : 'bg-danger'}" 
+                         role="progressbar" style="width: ${battery.percentage}%"></div>
+                </div>
+                <small class="text-muted">${battery.charge} / ${battery.capacity} kWh</small>
+            </div>
+        `;
+        batteryContainer.innerHTML += batteryHtml;
+    });
+}
+
+// Cargar datos iniciales
+async function loadInitialData() {
+    try {
+        const response = await fetch('/api/current-data');
+        const data = await response.json();
+        
+        // Simular eficiencia (ya que no está en los datos actuales)
+        data.efficiency = Math.round(Math.random() * 20 + 80); // 80-100%
+        document.getElementById('efficiency').textContent = data.efficiency + '%';
+        
+        updateRealTimeData({
+            production: data.production.total,
+            consumption: data.consumption.total,
+            grid_balance: data.grid_balance,
+            batteries: data.batteries
+        });
+        
+        // Actualizar estado de paneles solares
+        updateSolarPanelsStatus(data.production.panels);
+        
+    } catch (error) {
+        console.error('Error cargando datos iniciales:', error);
+    }
+}
+
+// Actualizar estado de paneles solares
+function updateSolarPanelsStatus(panels) {
+    const panelsContainer = document.getElementById('solar-panels-status');
+    panelsContainer.innerHTML = '';
+    
+    Object.keys(panels).forEach(panelId => {
+        const production = panels[panelId];
+        const panelHtml = `
+            <div class="col-md-4 mb-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <i class="fas fa-solar-panel fa-3x text-warning mb-3"></i>
+                        <h6>${panelId.replace('_', ' ').toUpperCase()}</h6>
+                        <p class="h4 text-success">${production} kW</p>
+                        <span class="badge ${production > 100 ? 'bg-success' : production > 50 ? 'bg-warning' : 'bg-secondary'}">
+                            ${production > 100 ? 'Óptimo' : production > 50 ? 'Moderado' : 'Bajo'}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        `;
+        panelsContainer.innerHTML += panelHtml;
+    });
+}
+
+// Funciones de utilidad
+function refreshData() {
+    loadInitialData();
+}
+
+function exportData() {
+    // Implementar exportación de datos
+    alert('Función de exportación en desarrollo');
+}
+
+function changeTimeRange(range) {
+    // Implementar cambio de rango de tiempo
+    document.getElementById('timeRangeDropdown').textContent = 
+        range === '1h' ? 'Última hora' : 
+        range === '24h' ? 'Últimas 24h' : 
+        'Última semana';
+}
+
+// Escuchar datos en tiempo real via Socket.IO
+socket.on('real_time_data', function(data) {
+    updateRealTimeData(data);
+});
+
+// Inicializar cuando el DOM esté listo
+document.addEventListener('DOMContentLoaded', function() {
+    initRealTimeChart();
+    loadInitialData();
+});
+</script>
+{% endblock %}

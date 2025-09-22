@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}Reportes - EESS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Reportes del Sistema</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-download"></i> Exportar PDF
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-file-excel"></i> Exportar Excel
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-solar-panel fa-3x text-success mb-3"></i>
+                <h5>Producción Total</h5>
+                <h3 class="text-success">12,450 kWh</h3>
+                <p class="text-muted">Este mes</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-plug fa-3x text-warning mb-3"></i>
+                <h5>Consumo Total</h5>
+                <h3 class="text-warning">8,320 kWh</h3>
+                <p class="text-muted">Este mes</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-coins fa-3x text-primary mb-3"></i>
+                <h5>Ahorro Estimado</h5>
+                <h3 class="text-primary">$1,847</h3>
+                <p class="text-muted">Este mes</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-leaf fa-3x text-success mb-3"></i>
+                <h5>CO₂ Evitado</h5>
+                <h3 class="text-success">2.1 ton</h3>
+                <p class="text-muted">Este mes</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="m-0">Resumen de Rendimiento Mensual</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Mes</th>
+                                <th>Producción (kWh)</th>
+                                <th>Consumo (kWh)</th>
+                                <th>Excedente (kWh)</th>
+                                <th>Eficiencia (%)</th>
+                                <th>Ahorro ($)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Septiembre 2024</td>
+                                <td class="text-success">12,450</td>
+                                <td class="text-warning">8,320</td>
+                                <td class="text-info">4,130</td>
+                                <td class="text-primary">87.2%</td>
+                                <td class="text-success">$1,847</td>
+                            </tr>
+                            <tr>
+                                <td>Agosto 2024</td>
+                                <td class="text-success">13,200</td>
+                                <td class="text-warning">8,950</td>
+                                <td class="text-info">4,250</td>
+                                <td class="text-primary">89.1%</td>
+                                <td class="text-success">$1,976</td>
+                            </tr>
+                            <tr>
+                                <td>Julio 2024</td>
+                                <td class="text-success">14,100</td>
+                                <td class="text-warning">9,200</td>
+                                <td class="text-info">4,900</td>
+                                <td class="text-primary">91.3%</td>
+                                <td class="text-success">$2,115</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="m-0">Estado de Mantenimiento</h6>
+            </div>
+            <div class="card-body">
+                <div class="list-group">
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        Panel Solar 1
+                        <span class="badge bg-success">Operativo</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        Panel Solar 2
+                        <span class="badge bg-success">Operativo</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        Panel Solar 3
+                        <span class="badge bg-warning">Mantenimiento Programado</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        Batería 1
+                        <span class="badge bg-success">Operativo</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        Batería 2
+                        <span class="badge bg-success">Operativo</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="m-0">Próximos Mantenimientos</h6>
+            </div>
+            <div class="card-body">
+                <div class="list-group">
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">Limpieza de paneles</h6>
+                            <small>Mañana</small>
+                        </div>
+                        <p class="mb-1">Limpieza programada de todos los paneles solares.</p>
+                    </div>
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">Inspección de baterías</h6>
+                            <small>En 3 días</small>
+                        </div>
+                        <p class="mb-1">Revisión del estado de carga y conexiones.</p>
+                    </div>
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">Actualización de firmware</h6>
+                            <small>En 1 semana</small>
+                        </div>
+                        <p class="mb-1">Actualización del sistema de control.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

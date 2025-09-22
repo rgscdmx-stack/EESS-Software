@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Configuración - EESS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Configuración del Sistema</h1>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="m-0">Configuración de Paneles Solares</h6>
+            </div>
+            <div class="card-body">
+                <form>
+                    <div class="mb-3">
+                        <label class="form-label">Capacidad Total (kW)</label>
+                        <input type="number" class="form-control" value="1850" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Eficiencia Promedio</label>
+                        <input type="number" class="form-control" value="85" readonly>
+                        <small class="text-muted">Porcentaje (%)</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Estado</label>
+                        <select class="form-select">
+                            <option>Operativo</option>
+                            <option>Mantenimiento</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="m-0">Configuración de Baterías</h6>
+            </div>
+            <div class="card-body">
+                <form>
+                    <div class="mb-3">
+                        <label class="form-label">Capacidad Total (kWh)</label>
+                        <input type="number" class="form-control" value="4500" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Nivel Mínimo de Carga</label>
+                        <input type="number" class="form-control" value="20">
+                        <small class="text-muted">Porcentaje (%)</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Estado</label>
+                        <select class="form-select">
+                            <option>Operativo</option>
+                            <option>Carga</option>
+                            <option>Descarga</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="m-0">Configuración de Alertas</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="alertsProduction" checked>
+                            <label class="form-check-label" for="alertsProduction">
+                                Alertas de Producción
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="alertsBattery" checked>
+                            <label class="form-check-label" for="alertsBattery">
+                                Alertas de Batería
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="alertsMaintenance">
+                            <label class="form-check-label" for="alertsMaintenance">
+                                Alertas de Mantenimiento
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

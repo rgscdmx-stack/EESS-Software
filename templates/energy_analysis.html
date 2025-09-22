@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Análisis Energético - EESS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Análisis Energético</h1>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="m-0">Datos Históricos - Últimas 24 Horas</h6>
+            </div>
+            <div class="card-body">
+                <canvas id="historicalChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let historicalChart;
+
+function initHistoricalChart() {
+    const ctx = document.getElementById('historicalChart').getContext('2d');
+    historicalChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Producción (kW)',
+                data: [],
+                borderColor: 'rgb(39, 174, 96)',
+                backgroundColor: 'rgba(39, 174, 96, 0.1)',
+                tension: 0.1,
+                fill: true
+            }, {
+                label: 'Consumo (kW)',
+                data: [],
+                borderColor: 'rgb(231, 76, 60)',
+                backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                tension: 0.1,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Potencia (kW)'
+                    }
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Tiempo'
+                    }
+                }
+            }
+        }
+    });
+}
+
+async function loadHistoricalData() {
+    try {
+        const response = await fetch('/api/historical-data');
+        const data = await response.json();
+        
+        const labels = data.map(d => new Date(d.timestamp).toLocaleTimeString('es-ES', {
+            hour: '2-digit',
+            minute: '2-digit'
+        }));
+        const production = data.map(d => d.production);
+        const consumption = data.map(d => d.consumption);
+        
+        historicalChart.data.labels = labels;
+        historicalChart.data.datasets[0].data = production;
+        historicalChart.data.datasets[1].data = consumption;
+        historicalChart.update();
+        
+    } catch (error) {
+        console.error('Error cargando datos históricos:', error);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    initHistoricalChart();
+    loadHistoricalData();
+});
+</script>
+{% endblock %}

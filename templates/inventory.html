@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block title %}Inventario - EESS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2"><i class="fas fa-warehouse me-2"></i>Gestión de Inventario</h1>
+</div>
+
+<div class="row">
+    <div class="col-xl-8">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="m-0">Estado de Tanques de Combustible</h6>
+            </div>
+            <div class="card-body">
+                <div class="row" id="tank-status">
+                    <!-- El contenido se cargará dinámicamente -->
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-4">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="m-0">Precios Actuales</h6>
+            </div>
+            <div class="card-body" id="fuel-prices">
+                <!-- El contenido se cargará dinámicamente -->
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6 class="m-0">Estado de Bombas</h6>
+            </div>
+            <div class="card-body" id="pump-status">
+                <!-- El contenido se cargará dinámicamente -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="m-0">Alertas del Sistema</h6>
+            </div>
+            <div class="card-body" id="system-alerts">
+                <!-- Las alertas se cargarán dinámicamente -->
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Actualizar estado de tanques
+function updateTankStatus(tanks) {
+    const container = document.getElementById('tank-status');
+    let html = '';
+    
+    for (const [tankId, tank] of Object.entries(tanks)) {
+        let statusClass = 'success';
+        let statusIcon = 'fas fa-check-circle';
+        
+        if (tank.status === 'critical') {
+            statusClass = 'danger';
+            statusIcon = 'fas fa-exclamation-triangle';
+        } else if (tank.status === 'low') {
+            statusClass = 'warning';
+            statusIcon = 'fas fa-exclamation-circle';
+        }
+        
+        html += `
+            <div class="col-md-6 col-lg-3 mb-3">
+                <div class="card border-${statusClass}">
+                    <div class="card-body text-center">
+                        <i class="${statusIcon} fa-2x text-${statusClass} mb-2"></i>
+                        <h6 class="card-title">${tank.fuel_name}</h6>
+                        <div class="progress mb-2" style="height: 20px;">
+                            <div class="progress-bar bg-${statusClass}" style="width: ${tank.percentage}%">
+                                ${tank.percentage}%
+                            </div>
+                        </div>
+                        <small class="text-muted">${tank.current_level.toFixed(0)}L / ${tank.capacity}L</small>
+                        <br>
+                        <small class="text-muted">Último llenado: ${tank.last_refill}</small>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
+    container.innerHTML = html;
+}
+
+// Actualizar precios de combustibles
+function updateFuelPrices(prices) {
+    const container = document.getElementById('fuel-prices');
+    
+    const fuelInfo = {
+        premium: { name: 'Premium', color: '#FFD700', icon: 'fas fa-star' },
+        regular: { name: 'Regular', color: '#32CD32', icon: 'fas fa-gas-pump' },
+        diesel: { name: 'Diesel', color: '#FF6347', icon: 'fas fa-truck' },
+        glp: { name: 'GLP', color: '#4169E1', icon: 'fas fa-fire' }
+    };
+    
+    let html = '';
+    for (const [fuelType, price] of Object.entries(prices)) {
+        const info = fuelInfo[fuelType];
+        html += `
+            <div class="d-flex justify-content-between align-items-center mb-2 p-2 rounded" style="background-color: ${info.color}15; border-left: 4px solid ${info.color}">
+                <div>
+                    <i class="${info.icon} me-2" style="color: ${info.color}"></i>
+                    <strong>${info.name}</strong>
+                </div>
+                <span class="badge" style="background-color: ${info.color}; color: white;">$${price.toFixed(2)}/L</span>
+            </div>
+        `;
+    }
+    
+    container.innerHTML = html;
+}
+
+// Actualizar estado de bombas
+function updatePumpStatus(pumps) {
+    const container = document.getElementById('pump-status');
+    let html = '';
+    
+    for (const [pumpId, pump] of Object.entries(pumps)) {
+        const statusClass = pump.status === 'active' ? 'success' : 'secondary';
+        const statusIcon = pump.status === 'active' ? 'fas fa-check-circle' : 'fas fa-times-circle';
+        
+        html += `
+            <div class="card mb-2 border-${statusClass}">
+                <div class="card-body p-2">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="${statusIcon} text-${statusClass} me-2"></i>
+                            <strong>${pump.name}</strong>
+                            <br>
+                            <small class="text-muted">${pump.fuel_types.join(', ')}</small>
+                        </div>
+                        <div class="text-end">
+                            <div class="badge bg-${statusClass}">${pump.status.toUpperCase()}</div>
+                            ${pump.current_transaction ? '<br><small class="text-warning">En uso</small>' : ''}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
+    container.innerHTML = html;
+}
+
+// Actualizar alertas del sistema
+function updateSystemAlerts(alerts) {
+    const container = document.getElementById('system-alerts');
+    
+    if (!alerts || alerts.length === 0) {
+        container.innerHTML = `
+            <div class="alert alert-success" role="alert">
+                <i class="fas fa-check-circle me-2"></i>
+                <strong>Sistema operando normalmente</strong> - Todos los componentes funcionan correctamente.
+            </div>
+        `;
+        return;
+    }
+    
+    let html = '';
+    alerts.forEach(alert => {
+        const alertClass = alert.type === 'critical' ? 'danger' : (alert.type === 'warning' ? 'warning' : 'info');
+        const alertIcon = alert.type === 'critical' ? 'fas fa-exclamation-triangle' : (alert.type === 'warning' ? 'fas fa-exclamation-circle' : 'fas fa-info-circle');
+        
+        html += `
+            <div class="alert alert-${alertClass}" role="alert">
+                <i class="${alertIcon} me-2"></i>
+                <strong>${alert.message}</strong>
+            </div>
+        `;
+    });
+    
+    container.innerHTML = html;
+}
+
+// Cargar datos del inventario
+async function loadInventoryData() {
+    try {
+        // Cargar estado actual
+        const statusResponse = await fetch('/api/current-status');
+        const status = await statusResponse.json();
+        
+        // Cargar estado de bombas
+        const pumpsResponse = await fetch('/api/pumps');
+        const pumps = await pumpsResponse.json();
+        
+        // Actualizar componentes
+        updateTankStatus(status.tank_levels);
+        updateFuelPrices(status.fuel_prices);
+        updatePumpStatus(pumps);
+        updateSystemAlerts(status.alerts);
+        
+    } catch (error) {
+        console.error('Error cargando datos del inventario:', error);
+    }
+}
+
+// Inicializar cuando el DOM esté listo
+document.addEventListener('DOMContentLoaded', function() {
+    loadInventoryData();
+    
+    // Actualizar datos cada 30 segundos
+    setInterval(loadInventoryData, 30000);
+});
+</script>
+{% endblock %}

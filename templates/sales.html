@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+
+{% block title %}Ventas y Transacciones - EESS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2"><i class="fas fa-shopping-cart me-2"></i>Ventas y Transacciones</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <button type="button" class="btn btn-sm btn-success" onclick="openNewSaleModal()">
+                <i class="fas fa-plus"></i> Nueva Venta
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="m-0">Transacciones del Día</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Hora</th>
+                                <th>Combustible</th>
+                                <th>Litros</th>
+                                <th>Precio/L</th>
+                                <th>Total</th>
+                                <th>Bomba</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactions-table">
+                            <!-- Las transacciones se cargarán dinámicamente -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para Nueva Venta -->
+<div class="modal fade" id="newSaleModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-gas-pump me-2"></i>Nueva Venta</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="newSaleForm">
+                    <div class="mb-3">
+                        <label for="salepump" class="form-label">Bomba</label>
+                        <select class="form-select" id="salepump" required>
+                            <option value="">Seleccionar bomba...</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="saleFuelType" class="form-label">Tipo de Combustible</label>
+                        <select class="form-select" id="saleFuelType" required>
+                            <option value="">Seleccionar combustible...</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="saleLiters" class="form-label">Litros</label>
+                        <input type="number" class="form-control" id="saleLiters" step="0.01" min="0.01" placeholder="0.00" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Precio por Litro</label>
+                        <div class="form-control-plaintext" id="pricePerLiter">$0.00</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Total</label>
+                        <div class="form-control-plaintext fw-bold text-success" id="saleTotal">$0.00</div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-success" onclick="processSale()">Procesar Venta</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let availablePumps = {};
+let currentFuelPrices = {};
+
+// Cargar datos iniciales
+function loadSalesData() {
+    // Cargar transacciones
+    fetch('/api/transactions')
+        .then(response => response.json())
+        .then(transactions => {
+            const tbody = document.getElementById('transactions-table');
+            tbody.innerHTML = '';
+            
+            transactions.forEach(transaction => {
+                const time = new Date(transaction.timestamp).toLocaleTimeString('es-ES');
+                const row = `
+                    <tr>
+                        <td>${time}</td>
+                        <td>${transaction.fuel_name}</td>
+                        <td>${transaction.liters}L</td>
+                        <td>$${transaction.price_per_liter.toFixed(2)}</td>
+                        <td class="text-success fw-bold">$${transaction.total_amount.toFixed(2)}</td>
+                        <td>${transaction.pump_id}</td>
+                        <td><span class="badge bg-success">Completada</span></td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        });
+    
+    // Cargar bombas y precios
+    loadPumpsAndPrices();
+}
+
+function loadPumpsAndPrices() {
+    Promise.all([
+        fetch('/api/pumps').then(r => r.json()),
+        fetch('/api/fuel-prices').then(r => r.json())
+    ]).then([pumps, prices) => {
+        availablePumps = pumps;
+        currentFuelPrices = prices;
+    });
+}
+
+// Funciones para modal (reutilizadas del dashboard)
+function openNewSaleModal() {
+    document.getElementById('newSaleForm').reset();
+    document.getElementById('pricePerLiter').textContent = '$0.00';
+    document.getElementById('saleTotal').textContent = '$0.00';
+    
+    const pumpSelect = document.getElementById('salepump');
+    pumpSelect.innerHTML = '<option value="">Seleccionar bomba...</option>';
+    
+    for (const [pumpId, pump] of Object.entries(availablePumps)) {
+        if (pump.status === 'active') {
+            pumpSelect.innerHTML += `<option value="${pumpId}">${pump.name}</option>`;
+        }
+    }
+    
+    new bootstrap.Modal(document.getElementById('newSaleModal')).show();
+}
+
+function processSale() {
+    const formData = {
+        pump_id: document.getElementById('salepump').value,
+        fuel_type: document.getElementById('saleFuelType').value,
+        liters: parseFloat(document.getElementById('saleLiters').value)
+    };
+    
+    if (!formData.pump_id || !formData.fuel_type || !formData.liters || formData.liters <= 0) {
+        alert('Por favor complete todos los campos correctamente');
+        return;
+    }
+    
+    fetch('/api/create-transaction', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData)
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.success) {
+            bootstrap.Modal.getInstance(document.getElementById('newSaleModal')).hide();
+            alert(`Venta procesada exitosamente\nTotal: $${result.transaction.total_amount.toFixed(2)}`);
+            loadSalesData();
+        } else {
+            alert('Error: ' + result.error);
+        }
+    });
+}
+
+// Manejar cambios en formulario
+document.addEventListener('change', function(e) {
+    if (e.target.id === 'salepump') {
+        const pumpId = e.target.value;
+        const fuelSelect = document.getElementById('saleFuelType');
+        
+        fuelSelect.innerHTML = '<option value="">Seleccionar combustible...</option>';
+        
+        if (pumpId && availablePumps[pumpId]) {
+            const pump = availablePumps[pumpId];
+            const fuelNames = {
+                'Gasolina Premium': 'premium',
+                'Gasolina Regular': 'regular',
+                'Diesel': 'diesel',
+                'GLP (Gas Licuado)': 'glp'
+            };
+            
+            pump.fuel_types.forEach(fuelName => {
+                const fuelType = fuelNames[fuelName];
+                if (fuelType) {
+                    fuelSelect.innerHTML += `<option value="${fuelType}">${fuelName}</option>`;
+                }
+            });
+        }
+    }
+    
+    if (e.target.id === 'saleFuelType') {
+        const fuelType = e.target.value;
+        if (fuelType && currentFuelPrices[fuelType]) {
+            document.getElementById('pricePerLiter').textContent = '$' + currentFuelPrices[fuelType].toFixed(2);
+            calculateTotal();
+        } else {
+            document.getElementById('pricePerLiter').textContent = '$0.00';
+            document.getElementById('saleTotal').textContent = '$0.00';
+        }
+    }
+    
+    if (e.target.id === 'saleLiters') {
+        calculateTotal();
+    }
+});
+
+function calculateTotal() {
+    const fuelType = document.getElementById('saleFuelType').value;
+    const liters = parseFloat(document.getElementById('saleLiters').value) || 0;
+    
+    if (fuelType && currentFuelPrices[fuelType] && liters > 0) {
+        const total = liters * currentFuelPrices[fuelType];
+        document.getElementById('saleTotal').textContent = '$' + total.toFixed(2);
+    } else {
+        document.getElementById('saleTotal').textContent = '$0.00';
+    }
+}
+
+// Cargar datos al inicializar
+document.addEventListener('DOMContentLoaded', loadSalesData);
+</script>
+{% endblock %}
